@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plánek OSPF v labu</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one column lab sheet — settings strip, topology drawing, cabling, addresses, CLI, checks.
+   Cable colours follow real patch cords: LAB = blue, PC = green, console = light blue. */
+:root {
+  --bg: #f2f4f6;
+  --panel: #ffffff;
+  --ink: #1a222b;
+  --muted: #586572;
+  --line: #d3dae1;
+  --code-bg: #eaeef2;
+  --lab: #1d66c9;
+  --pc: #2f8d55;
+  --con: #3aa3cf;
+  --dhcp: #b86e0c;
+  --dhcp-soft: #fbefdc;
+  --warn: #b3261e;
+  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1318; --panel: #151c23; --ink: #e2e8ee; --muted: #94a2af; --line: #29333d; --code-bg: #0b1015;
+    --lab: #5b9cf0; --pc: #5cc184; --con: #79c9ea; --dhcp: #e7a43e; --dhcp-soft: #33260f; --warn: #f2867e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1318; --panel: #151c23; --ink: #e2e8ee; --muted: #94a2af; --line: #29333d; --code-bg: #0b1015;
+  --lab: #5b9cf0; --pc: #5cc184; --con: #79c9ea; --dhcp: #e7a43e; --dhcp-soft: #33260f; --warn: #f2867e;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 28px; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: .01em; }
+h1 { font-size: 2rem; line-height: 1.15; }
+h2 { font-size: 1.3rem; }
+p { margin: 0; max-width: 68ch; }
+.lead { color: var(--muted); }
+.eyebrow { font-family: var(--font-mono); font-size: .75rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+header { display: grid; gap: 8px; }
+section { display: grid; gap: 14px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; min-width: 0; }
+
+/* settings */
+.settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; align-items: end; }
+.field { display: grid; gap: 6px; min-width: 0; }
+.field label, .field .lbl { font-size: .8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+input[type=number], input[type=text], select {
+  font: inherit; font-family: var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--bg); color: var(--ink); width: 100%;
+}
+input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--lab); outline-offset: 2px; }
+.check { display: flex; gap: 10px; align-items: center; font-weight: 500; padding: 8px 0; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--dhcp); }
+.note { font-size: .85rem; color: var(--muted); }
+.error { color: var(--warn); font-weight: 600; font-size: .9rem; }
+
+/* diagram */
+.diagram { overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 560px; height: auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: .85rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { display: inline-block; width: 26px; height: 4px; border-radius: 2px; }
+
+/* tables */
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .75rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+td.mono, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+tr.ours td { background: color-mix(in srgb, var(--lab) 9%, transparent); }
+.chip { display: inline-block; font-size: .72rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.chip.dhcp { color: var(--dhcp); background: var(--dhcp-soft); }
+.chip.us { color: var(--lab); }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 8px; }
+
+/* steps */
+ol.steps { margin: 0; padding-left: 1.3em; display: grid; gap: 10px; }
+ol.steps li { padding-left: 4px; max-width: 75ch; }
+ol.steps b { font-weight: 600; }
+
+/* code */
+.code { position: relative; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.code pre { margin: 0; padding: 14px 16px; overflow-x: auto; font-family: var(--font-mono); font-size: .85rem; line-height: 1.5; }
+.code .copy {
+  position: absolute; top: 8px; right: 8px; font: 600 .78rem var(--font-body); padding: 5px 10px; border-radius: 6px;
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer;
+}
+.code .copy:hover { border-color: var(--lab); }
+.code-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; background: var(--panel); }
+details > summary { cursor: pointer; font-weight: 600; }
+details[open] > summary { margin-bottom: 10px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+ul.checks { margin: 0; padding-left: 1.1em; display: grid; gap: 8px; }
+ul.checks code, p code, li code, td code { font-family: var(--font-mono); font-size: .88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+@media (prefers-reduced-motion: no-preference) { .code .copy { transition: border-color .15s; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Úloha 2.1 · OSPF + DHCP relay · fyzické zapojení</div>
+    <h1>Plánek zapojení OSPF v labu</h1>
+    <p class="lead">Každá skupina má vlastní router a PC ve svém racku. Routery se propojí přes zásuvky LAB do centrálního switche (síť 192.168.0.0/24). Jedna skupina navíc dělá DHCP server na adrese 192.168.0.1. Vyplňte číslo racku a celý plánek i příkazy se přepočítají.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="set-h">
+    <h2 id="set-h">Nastavení skupiny</h2>
+    <div class="settings">
+      <div class="field">
+        <label for="rack">Náš rack (X)</label>
+        <input id="rack" type="number" min="1" max="244" value="3">
+      </div>
+      <div class="field">
+        <label for="racks">Racky všech skupin</label>
+        <input id="racks" type="text" value="1, 3, 5">
+      </div>
+      <div class="field">
+        <label for="dhcprack">Rack skupiny s DHCP</label>
+        <input id="dhcprack" type="number" min="1" max="244" value="1">
+      </div>
+      <div class="field">
+        <label for="model">Typ routeru</label>
+        <select id="model">
+          <option value="isr4">ISR 4321 / 4331 (G0/0/0, G0/0/1)</option>
+          <option value="isrg2">1941 / 2901 / 2911 (G0/0, G0/1)</option>
+        </select>
+      </div>
+    </div>
+    <p class="note">Ukázkové hodnoty: rack 3, skupiny v rackách 1, 3 a 5, DHCP dělá rack 1. Přepište je podle skutečnosti, ostatní skupiny musí mít stejná čísla.</p>
+    <p id="err" class="error" hidden></p>
+  </section>
+
+  <section aria-labelledby="topo-h">
+    <h2 id="topo-h">Topologie</h2>
+    <div class="panel diagram"><svg id="svg" viewBox="0 0 760 470" role="img" aria-label="Schéma zapojení routerů a PC přes centrální switch LAB"></svg></div>
+    <div class="legend">
+      <span><i style="background:var(--lab)"></i>patch kabel do zásuvky LAB</span>
+      <span><i style="background:var(--pc)"></i>kabel router – PC</span>
+      <span><i style="background:var(--dhcp)"></i>skupina s DHCP serverem</span>
+    </div>
+  </section>
+
+  <section aria-labelledby="cab-h">
+    <h2 id="cab-h">Kabely v našem racku</h2>
+    <div class="panel tbl">
+      <table>
+        <thead><tr><th>Kabel</th><th>Odkud</th><th>Kam</th><th>Typ</th></tr></thead>
+        <tbody id="cabling"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="addr-h">
+    <h2 id="addr-h">Adresy všech skupin</h2>
+    <div class="panel tbl">
+      <table>
+        <thead><tr><th>Rack</th><th>Role</th><th>Router → LAB</th><th>Síť skupiny</th><th>Brána PC</th><th>PC dostane</th></tr></thead>
+        <tbody id="addr"></tbody>
+      </table>
+    </div>
+    <p class="note">Pravidlo: router skupiny v racku X má v síti LAB adresu 192.168.0.(10+X), jen skupina s DHCP má 192.168.0.1. Domluvte se na tom se všemi skupinami, adresy v síti LAB se nesmí opakovat.</p>
+  </section>
+
+  <section aria-labelledby="steps-h">
+    <h2 id="steps-h">Postup v labu</h2>
+    <div class="panel">
+      <ol class="steps" id="steps"></ol>
+    </div>
+  </section>
+
+  <section aria-labelledby="cli-h">
+    <div class="code-head">
+      <h2 id="cli-h">Příkazy pro náš router</h2>
+      <span id="cli-role"></span>
+    </div>
+    <div class="code"><button class="copy" type="button" data-target="cli">Kopírovat</button><pre id="cli"></pre></div>
+    <details>
+      <summary>Smazání staré konfigurace (když na routeru něco zůstalo)</summary>
+      <div class="code"><button class="copy" type="button" data-target="reset">Kopírovat</button><pre id="reset">enable
+erase startup-config
+reload</pre></div>
+      <p class="note">Na „Proceed with reload?“ odpovězte Enter, na „System configuration has been modified. Save?“ odpovězte <code>no</code>. Po startu na „initial configuration dialog? [yes/no]“ napište <code>no</code>.</p>
+    </details>
+    <details id="other-wrap">
+      <summary id="other-sum"></summary>
+      <div class="code"><button class="copy" type="button" data-target="other">Kopírovat</button><pre id="other"></pre></div>
+    </details>
+  </section>
+
+  <section aria-labelledby="ver-h">
+    <h2 id="ver-h">Ověření</h2>
+    <div class="two">
+      <div class="panel">
+        <div class="eyebrow">Na routeru</div>
+        <ul class="checks" id="ver-r"></ul>
+      </div>
+      <div class="panel">
+        <div class="eyebrow">Na PC (Windows, cmd)</div>
+        <ul class="checks" id="ver-pc"></ul>
+      </div>
+    </div>
+    <p class="note">Windows firewall ve výchozím stavu neodpovídá na ping. Když ping na cizí PC nejde, ale na jeho bránu (192.168.Y.1) ano, je to firewall, ne OSPF. Povolit ping jde v cmd jako správce: <code>netsh advfirewall firewall add rule name="ICMP" protocol=icmpv4:8,any dir=in action=allow</code></p>
+  </section>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const ns = 'http://www.w3.org/2000/svg';
+  const fields = ['rack', 'racks', 'dhcprack', 'model'];
+
+  try {
+    const saved = JSON.parse(localStorage.getItem('ospf-lab') || 'null');
+    if (saved) fields.forEach((f) => { if (saved[f] != null) $(f).value = saved[f]; });
+  } catch (e) { /* storage unavailable */ }
+
+  function ports(model) {
+    return model === 'isrg2'
+      ? { wan: 'GigabitEthernet0/0', lan: 'GigabitEthernet0/1', ws: 'G0/0', ls: 'G0/1' }
+      : { wan: 'GigabitEthernet0/0/0', lan: 'GigabitEthernet0/0/1', ws: 'G0/0/0', ls: 'G0/0/1' };
+  }
+  const labIp = (r, d) => (r === d ? '192.168.0.1' : '192.168.0.' + (10 + r));
+
+  function read() {
+    const x = parseInt($('rack').value, 10);
+    const d = parseInt($('dhcprack').value, 10);
+    let racks = $('racks').value.split(/[^0-9]+/).filter(Boolean).map(Number);
+    const errs = [];
+    if (!(x >= 1 && x <= 244)) errs.push('Číslo našeho racku musí být 1 až 244 (0 je síť LAB).');
+    if (!(d >= 1 && d <= 244)) errs.push('Číslo racku s DHCP musí být 1 až 244.');
+    if (racks.some((r) => r < 1 || r > 244)) errs.push('Racky musí mít čísla 1 až 244.');
+    racks = racks.filter((r) => r >= 1 && r <= 244);
+    if (x >= 1 && x <= 244 && !racks.includes(x)) racks.push(x);
+    if (d >= 1 && d <= 244 && !racks.includes(d)) racks.push(d);
+    racks = [...new Set(racks)].sort((a, b) => a - b);
+    return { x, d, racks, model: $('model').value, errs };
+  }
+
+  function routerCli(r, d, racks, p) {
+    const isD = r === d;
+    const L = [];
+    L.push('enable', 'configure terminal', 'hostname R' + r + (isD ? '-DHCP' : ''));
+    L.push('interface ' + p.wan, ' description LAB', ' ip address ' + labIp(r, d) + ' 255.255.255.0', ' no shutdown');
+    L.push('interface ' + p.lan, ' description LAN rack ' + r, ' ip address 192.168.' + r + '.1 255.255.255.0');
+    if (!isD) L.push(' ip helper-address 192.168.0.1');
+    L.push(' no shutdown', 'exit');
+    if (isD) {
+      racks.forEach((k) => L.push('ip dhcp excluded-address 192.168.' + k + '.1 192.168.' + k + '.10'));
+      racks.forEach((k) => L.push('ip dhcp pool RACK' + k, ' network 192.168.' + k + '.0 255.255.255.0', ' default-router 192.168.' + k + '.1'));
+      L.push('exit');
+    }
+    L.push('router ospf 1', ' router-id ' + [r, r, r, r].join('.'), ' network 192.168.0.0 0.0.0.255 area 0',
+      ' network 192.168.' + r + '.0 0.0.0.255 area 0', ' passive-interface ' + p.lan, 'end', 'write memory');
+    return L.join('\n');
+  }
+
+  function el(tag, attrs, text) {
+    const e = document.createElementNS(ns, tag);
+    const styled = ['fill', 'stroke', 'font-family'];
+    let css = '';
+    for (const k in attrs) {
+      if (styled.includes(k)) css += k + ':' + attrs[k] + ';';
+      else e.setAttribute(k, attrs[k]);
+    }
+    if (css) e.setAttribute('style', css);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function drawSvg(s) {
+    const svg = $('svg');
+    svg.replaceChildren();
+    const cx = 380, cy = 228;
+    const n = s.racks.length;
+    s.racks.forEach((r, i) => {
+      const a = -Math.PI / 2 + (2 * Math.PI * i) / n + (n === 2 ? Math.PI / 2 : 0);
+      const rx = cx + Math.cos(a) * 190, ry = cy + Math.sin(a) * 112;
+      const px = cx + Math.cos(a) * 320, py = cy + Math.sin(a) * 178;
+      const isD = r === s.d, ours = r === s.x;
+      // zone
+      svg.append(el('ellipse', { cx: (rx + px) / 2, cy: (ry + py) / 2 + 6, rx: 112, ry: 66, fill: isD ? 'var(--dhcp-soft)' : 'var(--bg)',
+        stroke: ours ? 'var(--lab)' : 'var(--line)', 'stroke-width': ours ? 2 : 1, 'stroke-dasharray': ours ? '' : '4 4' }));
+      svg.append(el('line', { x1: cx, y1: cy, x2: rx, y2: ry, stroke: 'var(--lab)', 'stroke-width': 4, 'stroke-linecap': 'round' }));
+      svg.append(el('line', { x1: rx, y1: ry, x2: px, y2: py, stroke: 'var(--pc)', 'stroke-width': 3, 'stroke-linecap': 'round' }));
+      // router
+      svg.append(el('rect', { x: rx - 34, y: ry - 15, width: 68, height: 30, rx: 15, fill: 'var(--panel)', stroke: isD ? 'var(--dhcp)' : 'var(--ink)', 'stroke-width': 2 }));
+      svg.append(el('text', { x: rx, y: ry + 5, 'text-anchor': 'middle', 'font-family': 'var(--font-mono)', 'font-size': 13, 'font-weight': 600, fill: 'var(--ink)' }, 'R' + r));
+      const below = Math.sin(a) > -0.2;
+      const ly = below ? ry + 32 : ry - 24;
+      svg.append(el('text', { x: rx, y: ly, 'text-anchor': 'middle', 'font-family': 'var(--font-mono)', 'font-size': 11.5, fill: isD ? 'var(--dhcp)' : 'var(--muted)' },
+        labIp(r, s.d) + (isD ? ' · DHCP' : '')));
+      // pc
+      svg.append(el('rect', { x: px - 26, y: py - 15, width: 52, height: 30, rx: 4, fill: 'var(--panel)', stroke: 'var(--pc)', 'stroke-width': 2 }));
+      svg.append(el('text', { x: px, y: py + 5, 'text-anchor': 'middle', 'font-family': 'var(--font-mono)', 'font-size': 12, 'font-weight': 600, fill: 'var(--ink)' }, 'PC'));
+      const pyl = py > cy ? py + 31 : py - 22;
+      svg.append(el('text', { x: px, y: pyl, 'text-anchor': 'middle', 'font-family': 'var(--font-body)', 'font-size': 11.5, fill: 'var(--muted)' },
+        'rack ' + r + (ours ? ' (my)' : '') + ' · 192.168.' + r + '.0/24'));
+    });
+    // switch
+    svg.append(el('rect', { x: cx - 62, y: cy - 22, width: 124, height: 44, rx: 6, fill: 'var(--lab)' }));
+    svg.append(el('text', { x: cx, y: cy - 2, 'text-anchor': 'middle', 'font-family': 'var(--font-display)', 'font-size': 16, 'font-weight': 700, fill: 'var(--panel)' }, 'LAB switch'));
+    svg.append(el('text', { x: cx, y: cy + 14, 'text-anchor': 'middle', 'font-family': 'var(--font-mono)', 'font-size': 11, fill: 'var(--panel)' }, '192.168.0.0/24'));
+  }
+
+  function render() {
+    const s = read();
+    try { localStorage.setItem('ospf-lab', JSON.stringify(Object.fromEntries(fields.map((f) => [f, $(f).value])))); } catch (e) {}
+    $('err').hidden = !s.errs.length;
+    $('err').textContent = s.errs.join(' ');
+    if (!(s.x >= 1 && s.x <= 244) || !(s.d >= 1 && s.d <= 244)) return;
+    const p = ports(s.model);
+    const isD = s.x === s.d;
+    drawSvg(s);
+
+    $('cabling').innerHTML = [
+      ['var(--con)', 'Konzole', 'PC: USB / COM port', 'Router: port CONSOLE', 'konzolový kabel (světle modrý rollover, nebo USB-mini)'],
+      ['var(--lab)', 'LAB', 'Router: ' + p.ws, 'Patch panel v racku ' + s.x + ': zásuvka LAB', 'přímý patch kabel RJ45'],
+      ['var(--pc)', 'LAN', 'Router: ' + p.ls, 'PC: síťová karta', 'přímý patch kabel (gigabit porty mají auto-MDIX; když linka nesvítí, zkuste křížený)'],
+    ].map((c) => '<tr><td><span class="swatch" style="background:' + c[0] + '"></span>' + c[1] + '</td><td class="mono">' + c[2] +
+      '</td><td>' + c[3] + '</td><td>' + c[4] + '</td></tr>').join('');
+
+    $('addr').innerHTML = s.racks.map((r) => '<tr' + (r === s.x ? ' class="ours"' : '') + '><td class="mono">' + r +
+      (r === s.x ? ' <span class="chip us">my</span>' : '') + '</td><td>' + (r === s.d ? '<span class="chip dhcp">DHCP server</span>' : 'skupina') +
+      '</td><td class="mono">' + labIp(r, s.d) + '/24</td><td class="mono">192.168.' + r + '.0/24</td><td class="mono">192.168.' + r +
+      '.1</td><td class="mono">192.168.' + r + '.11 a dál</td></tr>').join('');
+
+    const steps = [
+      '<b>Domluva se třídou.</b> Zapište čísla racků všech skupin a kdo dělá DHCP server, ať máte všichni stejnou tabulku adres.',
+      '<b>Konzole.</b> Konzolovým kabelem propojte PC a port CONSOLE routeru. V PuTTY zvolte Serial, port COMx podle Správce zařízení, rychlost 9600.',
+      '<b>Kabel do LAB.</b> Port ' + p.ws + ' routeru zapojte přímým kabelem do zásuvky LAB na patch panelu racku ' + s.x + '. Zásuvka vede do centrálního switche, ten nenastavujete.',
+      '<b>Kabel k PC.</b> Port ' + p.ls + ' routeru propojte se síťovou kartou PC.',
+      '<b>Konfigurace routeru.</b> Vložte příkazy níže. ' + (isD ? 'Vaše skupina dělá DHCP, nastavte router co nejdřív, ostatní na vás čekají. Když přibude nová skupina, přidejte jí pool.' : 'DHCP server (rack ' + s.d + ') musí mít pool i pro váš rack ' + s.x + '.'),
+      '<b>PC.</b> Ve vlastnostech síťovky dejte IPv4 „Získat adresu automaticky“, pak v cmd <code>ipconfig /renew</code>. Má přijít 192.168.' + s.x + '.11 nebo vyšší.',
+      '<b>OSPF.</b> Až mají router ostatní skupiny nastavené, <code>show ip ospf neighbor</code> ukáže jejich routery. Potom pingejte do ostatních racků.',
+    ];
+    $('steps').innerHTML = steps.map((t) => '<li>' + t + '</li>').join('');
+
+    $('cli').textContent = routerCli(s.x, s.d, s.racks, p);
+    $('cli-role').innerHTML = isD ? '<span class="chip dhcp">router + DHCP server</span>' : '<span class="chip us">router s ip helper-address</span>';
+    if (isD) {
+      const other = s.racks.find((r) => r !== s.d);
+      $('other-wrap').hidden = other == null;
+      if (other != null) {
+        $('other-sum').textContent = 'Pro srovnání: příkazy běžné skupiny (rack ' + other + ')';
+        $('other').textContent = routerCli(other, s.d, s.racks, p);
+      }
+    } else {
+      $('other-wrap').hidden = false;
+      $('other-sum').textContent = 'Příkazy pro skupinu s DHCP serverem (rack ' + s.d + ')';
+      $('other').textContent = routerCli(s.d, s.d, s.racks, p);
+    }
+
+    const others = s.racks.filter((r) => r !== s.x);
+    $('ver-r').innerHTML = [
+      '<code>show ip interface brief</code> ' + p.ws + ' a ' + p.ls + ' jsou up / up',
+      '<code>show ip ospf neighbor</code> sousedi: ' + (others.map((r) => 'R' + r + ' (' + [r, r, r, r].join('.') + ')').join(', ') || 'zatím nikdo'),
+      '<code>show ip route ospf</code> řádky „O“ pro ' + (others.map((r) => '192.168.' + r + '.0/24').join(', ') || 'sítě ostatních'),
+      isD ? '<code>show ip dhcp binding</code> adresy rozdané PC všech skupin' : '<code>show running-config | include helper</code> ip helper-address 192.168.0.1',
+      '<code>ping 192.168.0.1</code> DHCP server v síti LAB',
+    ].map((t) => '<li>' + t + '</li>').join('');
+    $('ver-pc').innerHTML = [
+      '<code>ipconfig</code> adresa 192.168.' + s.x + '.x, brána 192.168.' + s.x + '.1',
+      '<code>ping 192.168.' + s.x + '.1</code> vlastní brána',
+      '<code>ping 192.168.0.1</code> DHCP server',
+      ...others.map((r) => '<code>ping 192.168.' + r + '.1</code> brána racku ' + r + ', pak <code>ping 192.168.' + r + '.11</code> jejich PC'),
+      others.length ? '<code>tracert 192.168.' + others[0] + '.11</code> cesta přes 192.168.' + s.x + '.1 a ' + labIp(others[0], s.d) : '',
+    ].filter(Boolean).map((t) => '<li>' + t + '</li>').join('');
+  }
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.copy');
+    if (!b) return;
+    const pre = $(b.dataset.target);
+    const done = () => { b.textContent = 'Zkopírováno'; setTimeout(() => (b.textContent = 'Kopírovat'), 1500); };
+    navigator.clipboard.writeText(pre.textContent).then(done, () => {
+      const r = document.createRange(); r.selectNodeContents(pre);
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      b.textContent = 'Označeno, Ctrl+C';
+    });
+  });
+  fields.forEach((f) => $(f).addEventListener('input', render));
+  render();
+})();
+</script>
+</body>
+</html>
