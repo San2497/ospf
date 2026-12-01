@@ -21,6 +21,7 @@
   --dhcp: #b06a0a;
   --dhcp-soft: #fcf0dd;
   --ok: #2f8d55;
+  --err: #c0392b;
   --warn-bg: #fff4e5;
   --font-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
   --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -29,13 +30,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0e1318; --panel: #151c23; --ink: #e2e8ee; --muted: #95a3b0; --line: #29333d; --code-bg: #0f151b;
-    --lab: #5b9cf0; --pc: #5cc184; --con: #79c9ea; --dhcp: #e7a43e; --dhcp-soft: #33260f; --ok: #5cc184; --warn-bg: #2c2210;
+    --lab: #5b9cf0; --pc: #5cc184; --con: #79c9ea; --dhcp: #e7a43e; --dhcp-soft: #33260f; --ok: #5cc184; --err: #f07167; --warn-bg: #2c2210;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0e1318; --panel: #151c23; --ink: #e2e8ee; --muted: #95a3b0; --line: #29333d; --code-bg: #0f151b;
-  --lab: #5b9cf0; --pc: #5cc184; --con: #79c9ea; --dhcp: #e7a43e; --dhcp-soft: #33260f; --ok: #5cc184; --warn-bg: #2c2210;
+  --lab: #5b9cf0; --pc: #5cc184; --con: #79c9ea; --dhcp: #e7a43e; --dhcp-soft: #33260f; --ok: #5cc184; --err: #f07167; --warn-bg: #2c2210;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -46,7 +47,7 @@ body {
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   padding-block: 24px 48px;
 }
-.wrap { max-width: 1000px; margin: 0 auto; display: grid; gap: 20px; }
+.wrap { max-width: 1000px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
 h1 { font-size: 1.9rem; line-height: 1.15; }
 h2 { font-size: 1.25rem; }
@@ -56,27 +57,34 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
 .muted { color: var(--muted); }
 .small { font-size: .85rem; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
-.stack { display: grid; gap: 14px; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; min-width: 0; }
 :focus-visible { outline: 2px solid var(--lab); outline-offset: 2px; }
 
 /* header + settings */
 header { display: grid; gap: 6px; }
 .settings { display: grid; grid-template-columns: 110px minmax(150px, 1.4fr) 130px minmax(190px, 1.6fr); gap: 12px; align-items: end; }
 @media (max-width: 760px) { .settings { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 460px) { .settings { grid-template-columns: 1fr; } }
 .field { display: grid; gap: 4px; min-width: 0; }
 .field label { font-size: .72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
 input, select {
   font: inherit; font-family: var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px;
   background: var(--bg); color: var(--ink); width: 100%; min-width: 0;
 }
-.err { color: #c0392b; font-weight: 600; font-size: .9rem; }
+.err { color: var(--err); font-weight: 600; font-size: .9rem; }
+.warn {
+  background: var(--warn-bg); border-left: 3px solid var(--dhcp); border-radius: 6px; padding: 10px 12px;
+  font-size: .88rem; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between;
+}
 
 /* your numbers */
-.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-@media (max-width: 760px) { .tiles { grid-template-columns: 1fr 1fr; } }
-.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 4px; min-width: 0; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 880px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 360px) { .tiles { grid-template-columns: minmax(0, 1fr); } }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 4px; min-width: 0; align-content: start; container-type: inline-size; }
+@media (max-width: 480px) { .tile { padding: 12px; } }
 .tile .k { font-size: .72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
-.tile .v { font-family: var(--font-mono); font-size: 1.25rem; font-weight: 600; overflow-wrap: anywhere; }
+.tile .v { font-family: var(--font-mono); font-size: clamp(.9rem, 8.8cqi, 1.25rem); font-weight: 600; white-space: nowrap; }
 .tile .h { font-size: .82rem; color: var(--muted); }
 .tile.lab .v { color: var(--lab); }
 .tile.pc .v { color: var(--pc); }
@@ -97,12 +105,24 @@ input, select {
 .tab:hover { color: var(--ink); }
 
 /* diagram */
-.diagram { overflow-x: auto; padding: 8px; }
-.diagram svg { display: block; width: 100%; min-width: 560px; height: auto; }
+.diagram { overflow-x: auto; padding: 12px 12px 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.diagram svg { display: block; width: 100%; min-width: 580px; height: auto; }
+.rack-node { cursor: pointer; transition: opacity .15s; }
+.rack-node:hover, .rack-node:focus-visible { opacity: .92 !important; outline: none; }
+.rack-node:focus-visible rect { stroke: var(--lab) !important; stroke-width: 2.5px; }
+.legend {
+  display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 8px 4px 2px; border-top: 1px solid var(--line);
+  font-size: .8rem; color: var(--muted); align-items: center;
+}
+.lg { display: inline-flex; gap: 6px; align-items: center; }
+.lg i { width: 14px; height: 4px; border-radius: 2px; display: inline-block; flex: none; }
+.lg i.dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--dhcp); background: var(--dhcp-soft); }
+.lg-tip { margin-left: auto; }
+@media (max-width: 680px) { .lg-tip { margin-left: 0; } }
 
 /* cable cards */
-.cables { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-@media (max-width: 760px) { .cables { grid-template-columns: 1fr; } }
+.cables { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 760px) { .cables { grid-template-columns: minmax(0, 1fr); } }
 .cable { display: grid; gap: 8px; align-content: start; }
 .cable svg { width: 100%; height: 16px; display: block; }
 .cable .top { display: flex; gap: 10px; align-items: baseline; }
@@ -119,13 +139,13 @@ input, select {
 }
 .btn.primary { background: var(--lab); border-color: var(--lab); color: var(--panel); }
 .btn:hover { border-color: var(--lab); }
-.part { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
-@media (max-width: 680px) { .part { grid-template-columns: 1fr; } }
+.part { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); min-width: 0; }
+@media (max-width: 680px) { .part { grid-template-columns: minmax(0, 1fr); } }
 .part .why { padding: 12px 14px; display: grid; gap: 4px; align-content: start; border-right: 1px solid var(--line); }
 @media (max-width: 680px) { .part .why { border-right: 0; border-bottom: 1px solid var(--line); } }
 .part pre { margin: 0; padding: 12px 14px; background: var(--code-bg); overflow-x: auto; font-family: var(--font-mono); font-size: .86rem; line-height: 1.55; min-width: 0; }
 .part.dhcp .why h3 { color: var(--dhcp); }
-details { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; background: var(--panel); }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; background: var(--panel); min-width: 0; }
 details > summary { cursor: pointer; font-weight: 600; }
 details[open] > summary { margin-bottom: 10px; }
 details pre { margin: 0; padding: 12px 14px; background: var(--code-bg); border-radius: 6px; overflow-x: auto; font-family: var(--font-mono); font-size: .86rem; }
@@ -141,8 +161,8 @@ details pre { margin: 0; padding: 12px 14px; background: var(--code-bg); border-
 .ci.done code, .ci.done .exp { text-decoration: line-through; opacity: .55; }
 .callout { background: var(--warn-bg); border-radius: 8px; padding: 12px 14px; font-size: .9rem; display: grid; gap: 6px; }
 .callout code { overflow-wrap: anywhere; font-size: .85rem; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-@media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 760px) { .two { grid-template-columns: minmax(0, 1fr); } }
 
 /* table */
 .tbl { overflow-x: auto; }
@@ -175,6 +195,7 @@ tr.ours td { background: color-mix(in srgb, var(--lab) 9%, transparent); font-we
     </div>
     <p class="small muted">Ukázka: racky 1, 3 a 5, DHCP dělá rack 1. Racky všech skupin a rack s DHCP musí mít všechny skupiny vyplněné stejně.</p>
     <p id="err" class="err" hidden></p>
+    <div id="warn" class="warn" hidden></div>
   </div>
 
   <section class="stack" aria-labelledby="our-h">
@@ -195,7 +216,15 @@ tr.ours td { background: color-mix(in srgb, var(--lab) 9%, transparent); font-we
   </div>
 
   <section id="zapojeni" role="tabpanel" aria-labelledby="tab-zapojeni" class="stack">
-    <div class="panel diagram"><svg id="svg" viewBox="0 0 760 470" role="img" aria-label="Schéma: routery všech skupin připojené do centrálního switche, ke každému routeru jedno PC"></svg></div>
+    <div class="panel diagram">
+      <svg id="svg" viewBox="0 0 920 540" role="img" aria-label="Schéma: routery všech skupin připojené do centrálního switche, ke každému routeru jedno PC"></svg>
+      <div class="legend" aria-label="Vysvětlivky ke schématu">
+        <span class="lg"><i style="background:var(--lab)"></i>síť switche 192.168.0.0/24 (<code>R</code> = IP routeru do switche)</span>
+        <span class="lg"><i style="background:var(--pc)"></i>LAN síť PC 192.168.X.0/24</span>
+        <span class="lg"><i class="dot"></i>DHCP server (192.168.0.1)</span>
+        <span class="lg lg-tip">Kliknutím na rack ve schématu přepnete „Náš rack“.</span>
+      </div>
+    </div>
     <div class="cables" id="cables"></div>
     <p class="small muted">Centrální switch se nenastavuje. Stačí do něj zapojit routery všech skupin (do libovolných portů).</p>
   </section>
@@ -231,10 +260,16 @@ reload</pre>
         <div class="checklist" id="chk-pc"></div>
       </div>
     </div>
-    <div class="callout">
-      <strong>Ping na cizí PC nejde, ale na jeho bránu ano?</strong>
-      <span>To je Windows firewall, ne chyba v OSPF. Povolit ping (cmd jako správce):</span>
-      <code>netsh advfirewall firewall add rule name="ICMP" protocol=icmpv4:8,any dir=in action=allow</code>
+    <div class="two">
+      <div class="callout">
+        <strong>Ping na cizí PC nejde, ale na jeho bránu ano?</strong>
+        <span>To je Windows firewall, ne chyba v OSPF. Povolit ping (cmd jako správce):</span>
+        <code>netsh advfirewall firewall add rule name="ICMP" protocol=icmpv4:8,any dir=in action=allow</code>
+      </div>
+      <div class="callout">
+        <strong>Nejde ping ani na cizí bránu, i když router routy O vidí?</strong>
+        <span>Pokud je PC současně na Wi‑Fi (kvůli internetu), Windows mají dvě výchozí brány a mohou posílat ping do Wi‑Fi místo do routeru. Na chvíli Wi‑Fi odpojte.</span>
+      </div>
     </div>
     <p><button class="btn" type="button" id="uncheck">Odškrtnout vše</button></p>
   </section>
@@ -274,16 +309,25 @@ reload</pre>
   function read() {
     const x = parseInt($('rack').value, 10), d = parseInt($('dhcprack').value, 10);
     const ok = (n) => n >= 1 && n <= 244;
-    let racks = $('racks').value.split(/[^0-9]+/).filter(Boolean).map(Number);
-    const errs = [];
+    const rawRacks = $('racks').value.split(/[^0-9]+/).filter(Boolean).map(Number);
+    const errs = [], warns = [];
     if (!ok(x)) errs.push('Náš rack musí být číslo 1 až 244 (0 patří síti switche).');
     if (!ok(d)) errs.push('Rack s DHCP musí být číslo 1 až 244.');
-    if (racks.some((r) => !ok(r))) errs.push('Racky skupin musí být čísla 1 až 244.');
-    racks = racks.filter(ok);
+    if (rawRacks.some((r) => !ok(r))) errs.push('Racky skupin musí být čísla 1 až 244.');
+    const listed = rawRacks.filter(ok);
+    if (ok(x) && ok(d)) {
+      const missing = [...new Set([x, d].filter((r) => !listed.includes(r)))];
+      if (!listed.length) {
+        warns.push('Pole „Racky všech skupin“ je prázdné — doplňte čísla racků všech skupin v učebně.');
+      } else if (missing.length) {
+        warns.push('Rack ' + missing.join(' a ') + ' chybí v poli „Racky všech skupin“ (doplněn automaticky). Ověřte, že ho mají v seznamu i ostatní skupiny — hlavně rack ' + d + ' s DHCP.');
+      }
+    }
+    let racks = listed.slice();
     if (ok(x)) racks.push(x);
     if (ok(d)) racks.push(d);
     racks = [...new Set(racks)].sort((a, b) => a - b);
-    return { x, d, racks, p: ports($('model').value), errs, valid: ok(x) && ok(d) };
+    return { x, d, racks, p: ports($('model').value), errs, warns, valid: ok(x) && ok(d) };
   }
 
   function parts(r, d, racks, p) {
@@ -308,7 +352,7 @@ reload</pre>
     out.push({ t: 'Uložení', w: 'Zapíše konfiguraci, aby přežila restart.', l: ['end', 'write memory'] });
     return out;
   }
-  const allText = (ps) => ps.map((q) => q.l.join('\n')).join('\n');
+  const allText = (ps) => ps.map((q) => q.l.join('\n')).join('\n') + '\n';
 
   function el(tag, attrs, text) {
     const e = document.createElementNS(ns, tag);
@@ -325,41 +369,62 @@ reload</pre>
   function drawSvg(s) {
     const svg = $('svg');
     svg.replaceChildren();
-    const cx = 380, cy = 232, n = s.racks.length;
+    const cx = 460, cy = 270, n = s.racks.length;
     const groups = [];
     s.racks.forEach((r, i) => {
-      const a = -Math.PI / 2 + (2 * Math.PI * i) / n + (n === 2 ? Math.PI / 2 : 0);
+      const a = n === 1 ? -Math.PI / 2 : n === 2 ? (i === 0 ? Math.PI : 0) : -Math.PI / 2 + (2 * Math.PI * i) / n;
       const c = Math.cos(a), sn = Math.sin(a);
-      groups.push({ r, c, sn, rx: cx + c * 175, ry: cy + sn * 105, px: cx + c * 315, py: cy + sn * 180 });
+      const rText = 'R' + r + (r === s.d ? ' DHCP' : '');
+      const rw = Math.max(76, Math.round(rText.length * 8.2 + 26));
+      groups.push({ r, c, sn, rText, rw, rx: cx + c * 195, ry: cy + sn * 126, px: cx + c * 340, py: cy + sn * 206 });
     });
     // draw others first, ours last (on top)
     groups.sort((g1, g2) => (g1.r === s.x) - (g2.r === s.x));
+    const badges = el('g', { 'pointer-events': 'none' });
+    const addBadge = (mx, my, text, color) => {
+      const bw = Math.round(text.length * 6.8 + 14), bh = 20;
+      badges.append(
+        el('rect', { x: mx - bw / 2, y: my - bh / 2, width: bw, height: bh, rx: 10, fill: 'var(--panel)', stroke: color, 'stroke-width': 1.5 }),
+        el('text', { x: mx, y: my + 4, 'text-anchor': 'middle', 'font-family': 'var(--font-mono)', 'font-size': 11, 'font-weight': 600, fill: color }, text)
+      );
+    };
     for (const g of groups) {
       const ours = g.r === s.x, isD = g.r === s.d;
-      const G = el('g', { opacity: ours ? 1 : 0.5 });
+      const G = el('g', {
+        class: 'rack-node', 'data-rack': g.r, tabindex: 0, role: 'button',
+        'aria-label': (ours ? 'Vybraný rack ' : 'Přepnout na rack ') + g.r,
+        opacity: ours ? 1 : 0.58
+      });
+      G.append(el('title', {}, ours ? 'Rack ' + g.r + ' (vybraný)' : 'Kliknutím přepnout na rack ' + g.r));
       G.append(el('line', { x1: cx, y1: cy, x2: g.rx, y2: g.ry, stroke: 'var(--lab)', 'stroke-width': ours ? 5 : 3, 'stroke-linecap': 'round' }));
       G.append(el('line', { x1: g.rx, y1: g.ry, x2: g.px, y2: g.py, stroke: 'var(--pc)', 'stroke-width': ours ? 4 : 2.5, 'stroke-linecap': 'round' }));
-      if (ours) {
-        // port names on our cables
-        const t1x = (cx + g.rx) / 2 + g.sn * 14, t1y = (cy + g.ry) / 2 - g.c * 14;
-        G.append(el('text', { x: t1x, y: t1y, 'text-anchor': 'middle', 'font-family': 'var(--font-mono)', 'font-size': 11, fill: 'var(--lab)' }, s.p.ws + ' → switch'));
-        const t2x = (g.rx + g.px) / 2 + g.sn * 14, t2y = (g.ry + g.py) / 2 - g.c * 14;
-        G.append(el('text', { x: t2x, y: t2y, 'text-anchor': 'middle', 'font-family': 'var(--font-mono)', 'font-size': 11, fill: 'var(--pc)' }, s.p.ls + ' → PC'));
-      }
-      G.append(el('rect', { x: g.rx - 40, y: g.ry - 16, width: 80, height: 32, rx: 16, fill: isD ? 'var(--dhcp-soft)' : 'var(--panel)', stroke: isD ? 'var(--dhcp)' : 'var(--ink)', 'stroke-width': ours ? 2.5 : 1.5 }));
-      G.append(el('text', { x: g.rx, y: g.ry + 5, 'text-anchor': 'middle', 'font-family': 'var(--font-mono)', 'font-size': 13, 'font-weight': 600, fill: 'var(--ink)' }, 'R' + g.r + (isD ? ' DHCP' : '')));
+      G.append(el('rect', { x: g.rx - g.rw / 2, y: g.ry - 16, width: g.rw, height: 32, rx: 16, fill: isD ? 'var(--dhcp-soft)' : 'var(--panel)', stroke: isD ? 'var(--dhcp)' : 'var(--ink)', 'stroke-width': ours ? 2.5 : 1.5 }));
+      G.append(el('text', { x: g.rx, y: g.ry + 5, 'text-anchor': 'middle', 'font-family': 'var(--font-mono)', 'font-size': 13, 'font-weight': 600, fill: 'var(--ink)' }, g.rText));
       G.append(el('rect', { x: g.px - 30, y: g.py - 16, width: 60, height: 32, rx: 4, fill: 'var(--panel)', stroke: 'var(--pc)', 'stroke-width': ours ? 2.5 : 1.5 }));
       G.append(el('text', { x: g.px, y: g.py + 5, 'text-anchor': 'middle', 'font-family': 'var(--font-mono)', 'font-size': 12, 'font-weight': 600, fill: 'var(--ink)' }, 'PC'));
-      // labels outside the PC box
-      const lx = g.px, below = g.py >= cy;
-      const ly = below ? g.py + 32 : g.py - 36;
-      G.append(el('text', { x: lx, y: ly, 'text-anchor': 'middle', 'font-family': 'var(--font-body)', 'font-size': 12, 'font-weight': 600, fill: 'var(--ink)' }, 'rack ' + g.r + (ours ? ' (my)' : '')));
-      G.append(el('text', { x: lx, y: ly + 15, 'text-anchor': 'middle', 'font-family': 'var(--font-mono)', 'font-size': 11, fill: 'var(--muted)' }, '192.168.' + g.r + '.0/24 · R ' + labIp(g.r, s.d)));
+      // labels outside the PC box with safe top/bottom clearance
+      const lx = g.px, below = g.py >= cy - 1;
+      const ly1 = below ? g.py + 31 : g.py - 39;
+      const ly2 = below ? g.py + 46 : g.py - 24;
+      G.append(el('text', { x: lx, y: ly1, 'text-anchor': 'middle', 'font-family': 'var(--font-body)', 'font-size': 12, 'font-weight': 600, fill: 'var(--ink)' }, 'rack ' + g.r + (ours ? ' (my)' : '')));
+      G.append(el('text', { x: lx, y: ly2, 'text-anchor': 'middle', 'font-family': 'var(--font-mono)', 'font-size': 11, fill: 'var(--muted)' }, '192.168.' + g.r + '.0/24 · R ' + labIp(g.r, s.d)));
       svg.append(G);
+      if (ours) {
+        // place port badges at the exact midpoint of visible cable segments between box borders
+        const dx1 = g.rx - cx, dy1 = g.ry - cy;
+        const tSw = Math.min(66 / Math.max(Math.abs(dx1), 1e-4), 24 / Math.max(Math.abs(dy1), 1e-4));
+        const tRt1 = Math.min((g.rw / 2) / Math.max(Math.abs(dx1), 1e-4), 16 / Math.max(Math.abs(dy1), 1e-4));
+        addBadge(cx + dx1 * (tSw + 1 - tRt1) / 2, cy + dy1 * (tSw + 1 - tRt1) / 2, s.p.ws, 'var(--lab)');
+        const dx2 = g.px - g.rx, dy2 = g.py - g.ry;
+        const tRt2 = Math.min((g.rw / 2) / Math.max(Math.abs(dx2), 1e-4), 16 / Math.max(Math.abs(dy2), 1e-4));
+        const tPc = Math.min(30 / Math.max(Math.abs(dx2), 1e-4), 16 / Math.max(Math.abs(dy2), 1e-4));
+        addBadge(g.rx + dx2 * (tRt2 + 1 - tPc) / 2, g.ry + dy2 * (tRt2 + 1 - tPc) / 2, s.p.ls, 'var(--pc)');
+      }
     }
-    svg.append(el('rect', { x: cx - 64, y: cy - 23, width: 128, height: 46, rx: 6, fill: 'var(--lab)' }));
+    svg.append(el('rect', { x: cx - 66, y: cy - 24, width: 132, height: 48, rx: 6, fill: 'var(--lab)' }));
     svg.append(el('text', { x: cx, y: cy - 3, 'text-anchor': 'middle', 'font-family': 'var(--font-display)', 'font-size': 16, 'font-weight': 700, fill: 'var(--panel)' }, 'switch'));
     svg.append(el('text', { x: cx, y: cy + 14, 'text-anchor': 'middle', 'font-family': 'var(--font-mono)', 'font-size': 11, fill: 'var(--panel)' }, '192.168.0.0/24'));
+    svg.append(badges);
   }
 
   function cableSvg(color) {
@@ -380,6 +445,12 @@ reload</pre>
     save('ospf-lab', Object.fromEntries(fields.map((f) => [f, $(f).value])));
     $('err').hidden = !s.errs.length;
     $('err').textContent = s.errs.join(' ');
+    const showWarn = !s.errs.length && s.warns.length > 0;
+    $('warn').hidden = !showWarn;
+    if (showWarn) {
+      $('warn').innerHTML = '<span>' + esc(s.warns.join(' ')) + '</span>' +
+        '<button class="btn" type="button" id="sync-racks">Zapsat ' + s.racks.join(', ') + '</button>';
+    }
     if (!s.valid) return;
     const { x, d, racks, p } = s, isD = x === d, others = racks.filter((r) => r !== x);
 
@@ -413,13 +484,16 @@ reload</pre>
     $('other-wrap').hidden = oth == null;
     if (oth != null) {
       $('other-sum').textContent = isD ? 'Příkazy běžné skupiny (rack ' + oth + ')' : 'Příkazy pro skupinu s DHCP (rack ' + d + ')';
-      $('other').textContent = allText(parts(oth, d, racks, p));
+      $('other').textContent = allText(parts(oth, d, racks, p)).trimEnd();
     }
 
-    const nb = others.map((r) => 'R' + r).join(', ') || 'zatím nikdo';
+    const nb = others.length
+      ? 'Neighbor ID ' + others.map((r) => '<b>' + rid(r) + '</b> (R' + r + ')').join(', ') + ', stav <b>FULL</b>' +
+        (racks.length > 3 ? ' (mezi DROTHERy i <b>2WAY</b>)' : ' (při 4+ skupinách i 2WAY)')
+      : 'zatím nikdo (jste v seznamu sami)';
     $('chk-r').innerHTML = [
       checkItem('r-brief', 'show ip interface brief', p.ws + ' a ' + p.ls + ' jsou <b>up / up</b>'),
-      checkItem('r-nei', 'show ip ospf neighbor', 'sousedi ' + nb + ', stav FULL nebo 2WAY'),
+      checkItem('r-nei', 'show ip ospf neighbor', nb),
       checkItem('r-route', 'show ip route ospf', others.length ? 'řádky <b>O</b> pro ' + others.map((r) => '192.168.' + r + '.0').join(', ') : 'řádky O pro sítě ostatních'),
       isD ? checkItem('r-dhcp', 'show ip dhcp binding', 'adresy PC ze všech racků')
           : checkItem('r-help', 'show run | include helper', 'ip helper-address 192.168.0.1'),
@@ -430,7 +504,7 @@ reload</pre>
       checkItem('pc-dhcp', 'ping 192.168.0.1', 'odpovídá DHCP server'),
       ...others.map((r) => checkItem('pc-gw' + r, 'ping 192.168.' + r + '.1', 'odpovídá brána racku ' + r)),
       ...others.map((r) => checkItem('pc-pc' + r, 'ping 192.168.' + r + '.11', 'odpovídá PC racku ' + r)),
-      others.length ? checkItem('pc-tr', 'tracert 192.168.' + others[0] + '.11', 'cesta přes ' + '192.168.' + x + '.1 a ' + labIp(others[0], d)) : '',
+      others.length ? checkItem('pc-tr', 'tracert -d 192.168.' + others[0] + '.11', 'cesta přes ' + '192.168.' + x + '.1 a ' + labIp(others[0], d)) : '',
     ].join('');
 
     $('addr').innerHTML = racks.map((r) => '<tr' + (r === x ? ' class="ours"' : '') + '><td class="mono">' + r + (r === x ? ' (my)' : '') +
@@ -449,20 +523,51 @@ reload</pre>
   TABS.forEach((t) => $('tab-' + t).addEventListener('click', () => { history.replaceState(null, '', '#' + t); showTab(t); }));
   window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
 
+  const pickRack = (e) => {
+    const g = e.target.closest('.rack-node');
+    if (!g) return;
+    if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+    if (e.type === 'keydown') e.preventDefault();
+    const r = g.getAttribute('data-rack'), fromKey = e.type === 'keydown';
+    $('rack').value = r;
+    render();
+    if (fromKey) {
+      const next = $('svg').querySelector('.rack-node[data-rack="' + r + '"]');
+      if (next) next.focus();
+    }
+  };
+  $('svg').addEventListener('click', pickRack);
+  $('svg').addEventListener('keydown', pickRack);
+
+  const fallbackCopy = (text) => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.append(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+    return ok;
+  };
+
   document.addEventListener('click', (e) => {
+    if (e.target.id === 'sync-racks') {
+      $('racks').value = read().racks.join(', ');
+      render();
+      return;
+    }
     const b = e.target.closest('.copy');
     if (!b) return;
-    const src = b.dataset.copy === 'all' ? $('parts') : $('other');
-    const text = b.dataset.copy === 'all' ? src.dataset.all : src.textContent;
+    const text = b.dataset.copy === 'all' ? $('parts').dataset.all : $('other').textContent + '\n';
     const label = b.textContent;
-    navigator.clipboard.writeText(text).then(() => {
-      b.textContent = 'Zkopírováno'; setTimeout(() => (b.textContent = label), 1500);
-    }, () => {
-      const pre = b.dataset.copy === 'all' ? src : src;
-      const r = document.createRange(); r.selectNodeContents(pre);
-      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
-      b.textContent = 'Označeno, Ctrl+C';
-    });
+    const done = (msg) => { b.textContent = msg; setTimeout(() => (b.textContent = label), 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => done('Zkopírováno'), () => done(fallbackCopy(text) ? 'Zkopírováno' : 'Chyba kopírování'));
+    } else {
+      done(fallbackCopy(text) ? 'Zkopírováno' : 'Chyba kopírování');
+    }
   });
   document.addEventListener('change', (e) => {
     const c = e.target.closest('.ci input');
