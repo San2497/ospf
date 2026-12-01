@@ -180,7 +180,7 @@ tr.ours td { background: color-mix(in srgb, var(--lab) 9%, transparent); font-we
   <section class="stack" aria-labelledby="our-h">
     <div class="role"><h2 id="our-h">Rack <span id="t-rack">3</span></h2><span id="t-role"></span></div>
     <div class="tiles">
-      <div class="tile lab"><span class="k">Router → LAB</span><span class="v" id="t-lab"></span><span class="h" id="t-lab-h"></span></div>
+      <div class="tile lab"><span class="k">Router → switch</span><span class="v" id="t-lab"></span><span class="h" id="t-lab-h"></span></div>
       <div class="tile pc"><span class="k">Síť PC</span><span class="v" id="t-net"></span><span class="h">maska 255.255.255.0</span></div>
       <div class="tile pc"><span class="k">Brána PC</span><span class="v" id="t-gw"></span><span class="h" id="t-gw-h"></span></div>
       <div class="tile dhcp"><span class="k">DHCP server</span><span class="v">192.168.0.1</span><span class="h" id="t-dhcp-h"></span></div>
@@ -195,9 +195,9 @@ tr.ours td { background: color-mix(in srgb, var(--lab) 9%, transparent); font-we
   </div>
 
   <section id="zapojeni" role="tabpanel" aria-labelledby="tab-zapojeni" class="stack">
-    <div class="panel diagram"><svg id="svg" viewBox="0 0 760 470" role="img" aria-label="Schéma: routery všech skupin připojené do centrálního switche LAB, ke každému routeru jedno PC"></svg></div>
+    <div class="panel diagram"><svg id="svg" viewBox="0 0 760 470" role="img" aria-label="Schéma: routery všech skupin připojené do centrálního switche, ke každému routeru jedno PC"></svg></div>
     <div class="cables" id="cables"></div>
-    <p class="small muted">Centrální switch se nenastavuje. Stačí, aby routery všech skupin vedly do zásuvek LAB.</p>
+    <p class="small muted">Centrální switch se nenastavuje. Stačí do něj zapojit routery všech skupin (do libovolných portů).</p>
   </section>
 
   <section id="prikazy" role="tabpanel" aria-labelledby="tab-prikazy" class="stack" hidden>
@@ -242,11 +242,11 @@ reload</pre>
   <section id="skupiny" role="tabpanel" aria-labelledby="tab-skupiny" class="stack" hidden>
     <div class="panel tbl">
       <table>
-        <thead><tr><th>Rack</th><th>Role</th><th>Router → LAB</th><th>Síť PC</th><th>Brána</th><th>OSPF router-id</th></tr></thead>
+        <thead><tr><th>Rack</th><th>Role</th><th>Router → switch</th><th>Síť PC</th><th>Brána</th><th>OSPF router-id</th></tr></thead>
         <tbody id="addr"></tbody>
       </table>
     </div>
-    <p class="small muted">Router v racku X má v síti LAB adresu 192.168.0.(10 + X), router s DHCP má 192.168.0.1. Adresy v síti LAB se nesmí opakovat.</p>
+    <p class="small muted">Router v racku X má v síti switche adresu 192.168.0.(10 + X), router s DHCP má 192.168.0.1. Adresy v síti switche se nesmí opakovat.</p>
   </section>
 </div>
 
@@ -276,7 +276,7 @@ reload</pre>
     const ok = (n) => n >= 1 && n <= 244;
     let racks = $('racks').value.split(/[^0-9]+/).filter(Boolean).map(Number);
     const errs = [];
-    if (!ok(x)) errs.push('Náš rack musí být číslo 1 až 244 (0 patří síti LAB).');
+    if (!ok(x)) errs.push('Náš rack musí být číslo 1 až 244 (0 patří síti switche).');
     if (!ok(d)) errs.push('Rack s DHCP musí být číslo 1 až 244.');
     if (racks.some((r) => !ok(r))) errs.push('Racky skupin musí být čísla 1 až 244.');
     racks = racks.filter(ok);
@@ -290,8 +290,8 @@ reload</pre>
     const isD = r === d, net = '192.168.' + r;
     const out = [
       { t: 'Začátek', w: 'Konfigurační režim a jméno routeru.', l: ['enable', 'configure terminal', 'hostname R' + r + (isD ? '-DHCP' : '')] },
-      { t: 'Port do LAB', w: p.ws + ' vede do zásuvky LAB. Adresa v síti routerů.',
-        l: ['interface ' + p.wan, ' description LAB', ' ip address ' + labIp(r, d) + ' 255.255.255.0', ' no shutdown'] },
+      { t: 'Port do switche', w: p.ws + ' vede do switche. Adresa v síti routerů.',
+        l: ['interface ' + p.wan, ' description SWITCH', ' ip address ' + labIp(r, d) + ' 255.255.255.0', ' no shutdown'] },
       { t: 'Port k PC', w: isD ? p.ls + ' je brána pro PC ve vašem racku. DHCP běží přímo tady, helper není potřeba.'
                                  : p.ls + ' je brána pro PC. ip helper-address pošle DHCP žádost od PC na server 192.168.0.1.',
         l: ['interface ' + p.lan, ' description LAN rack ' + r, ' ip address ' + net + '.1 255.255.255.0']
@@ -303,7 +303,7 @@ reload</pre>
       l.push('exit');
       out.push({ t: 'DHCP server', w: 'Jeden pool pro každý rack. Adresy .1 až .10 se nerozdávají. Nová skupina = nový pool.', l, dhcp: true });
     }
-    out.push({ t: 'OSPF', w: 'Hlásí ostatním routerům síť LAB a síť vašeho racku. Na port k PC se OSPF neposílá (passive).',
+    out.push({ t: 'OSPF', w: 'Hlásí ostatním routerům síť switche a síť vašeho racku. Na port k PC se OSPF neposílá (passive).',
       l: ['router ospf 1', ' router-id ' + rid(r), ' network 192.168.0.0 0.0.0.255 area 0', ' network ' + net + '.0 0.0.0.255 area 0', ' passive-interface ' + p.lan] });
     out.push({ t: 'Uložení', w: 'Zapíše konfiguraci, aby přežila restart.', l: ['end', 'write memory'] });
     return out;
@@ -342,7 +342,7 @@ reload</pre>
       if (ours) {
         // port names on our cables
         const t1x = (cx + g.rx) / 2 + g.sn * 14, t1y = (cy + g.ry) / 2 - g.c * 14;
-        G.append(el('text', { x: t1x, y: t1y, 'text-anchor': 'middle', 'font-family': 'var(--font-mono)', 'font-size': 11, fill: 'var(--lab)' }, s.p.ws + ' → LAB'));
+        G.append(el('text', { x: t1x, y: t1y, 'text-anchor': 'middle', 'font-family': 'var(--font-mono)', 'font-size': 11, fill: 'var(--lab)' }, s.p.ws + ' → switch'));
         const t2x = (g.rx + g.px) / 2 + g.sn * 14, t2y = (g.ry + g.py) / 2 - g.c * 14;
         G.append(el('text', { x: t2x, y: t2y, 'text-anchor': 'middle', 'font-family': 'var(--font-mono)', 'font-size': 11, fill: 'var(--pc)' }, s.p.ls + ' → PC'));
       }
@@ -358,7 +358,7 @@ reload</pre>
       svg.append(G);
     }
     svg.append(el('rect', { x: cx - 64, y: cy - 23, width: 128, height: 46, rx: 6, fill: 'var(--lab)' }));
-    svg.append(el('text', { x: cx, y: cy - 3, 'text-anchor': 'middle', 'font-family': 'var(--font-display)', 'font-size': 16, 'font-weight': 700, fill: 'var(--panel)' }, 'switch LAB'));
+    svg.append(el('text', { x: cx, y: cy - 3, 'text-anchor': 'middle', 'font-family': 'var(--font-display)', 'font-size': 16, 'font-weight': 700, fill: 'var(--panel)' }, 'switch'));
     svg.append(el('text', { x: cx, y: cy + 14, 'text-anchor': 'middle', 'font-family': 'var(--font-mono)', 'font-size': 11, fill: 'var(--panel)' }, '192.168.0.0/24'));
   }
 
@@ -396,7 +396,7 @@ reload</pre>
 
     const cab = [
       ['var(--con)', 'Konzole', 'USB / COM port PC', 'CONSOLE na routeru', 'konzolový kabel (světle modrý). PuTTY: Serial, 9600'],
-      ['var(--lab)', 'LAB', 'router ' + p.ws, 'zásuvka LAB v racku ' + x, 'přímý patch kabel'],
+      ['var(--lab)', 'Switch', 'router ' + p.ws, 'libovolný port na switchi', 'přímý patch kabel'],
       ['var(--pc)', 'PC', 'router ' + p.ls, 'síťová karta PC', 'přímý patch kabel (když nesvítí, křížený)'],
     ];
     $('cables').innerHTML = cab.map((c, i) => '<div class="panel cable">' + cableSvg(c[0]) +
